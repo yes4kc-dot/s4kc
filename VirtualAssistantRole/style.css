@@ -35,3 +35,4 @@ button.primary { background: var(--blue); color: #fff; border: 1px solid var(--l
 .link { background: none; border: 0; padding: 6px 4px; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; } a { color: var(--link); }
 :focus-visible { outline: 3px solid #fb7185; outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.notice { margin: 0 0 12px; padding: 12px 14px; font-weight: 600; background: var(--card); border: 2px solid var(--green); border-radius: 10px; }

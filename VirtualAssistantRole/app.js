@@ -41,6 +41,7 @@ async function sync() {
   busy = true;
   status('Saving to Google Sheet...');
   try {
+    const start = JSON.stringify(tasks);
     let rounds = 0, before;
     do {
       again = false;
@@ -51,7 +52,9 @@ async function sync() {
       if (JSON.stringify(resumeLines(tasks)) !== before) again = true;
     } while (again && ++rounds < 5);
     status('Saved to Google Sheet, ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
-    if (!document.activeElement || !document.activeElement.closest('.body')) render();
+    // Redraw only if another device changed something, and never over unfinished work.
+    const inUse = [...document.querySelectorAll('.body textarea')].some(t => t.value) || document.querySelector('.body :focus, .body input[type=radio]:checked');
+    if (JSON.stringify(tasks) !== start && !inUse) render();
   } catch (e) {
     status('Saved on this device. Google Sheet: ' + e.message, true);
   } finally { busy = false; }
@@ -122,38 +125,52 @@ function typingBody(step) {
   box.addEventListener('paste', e => e.preventDefault());
   const go = el('button', { type: 'button', className: 'primary' }, 'Start 60-second test');
   if (best.wpm) out.textContent = 'Best so far: ' + best.wpm + ' wpm at ' + best.accuracy + '%.';
-  let timer = null, started = 0;
+  let timer = null, started = 0, running = false;
   const end = () => {
-    clearInterval(timer); timer = null; box.disabled = true; go.disabled = false;
+    if (!running) return;
+    clearInterval(timer); running = false; box.readOnly = true;
+    go.textContent = 'Try again';
+    if (!box.value.trim()) { out.textContent = 'Nothing was typed. Press Try again to restart.'; return; }
     const r = typingScore(PASSAGE, box.value, (Date.now() - started) / 1000), old = dataOf(step.id);
     const better = !typingPass(old) ? (typingPass(r) || r.wpm > (old.wpm || 0)) : (typingPass(r) && r.wpm > old.wpm);
-    out.textContent = r.wpm + ' wpm at ' + r.accuracy + '% accuracy. ' + (typingPass(r) ? 'Passed!' : 'Aim for 40 wpm at 92%.');
-    if (!better) return;
-    typingPass(r) ? finish(step, r) : save(step.id, r, false);
+    const result = 'Your result: ' + r.wpm + ' wpm at ' + r.accuracy + '% accuracy. ';
+    if (typingPass(r)) {
+      if (better) return finish(step, r, result + 'Passed!');
+      out.textContent = result + 'Passed! Your best is still ' + old.wpm + ' wpm.';
+      return;
+    }
+    out.textContent = result + (r.wpm < 40 ? 'You need 40 wpm to pass.' : 'You need 92% accuracy to pass.') + ' Try again, or do another step and come back later.';
+    if (better) save(step.id, r, false);
   };
   go.addEventListener('click', () => {
-    box.value = ''; box.disabled = false; go.disabled = true; started = 0; box.focus();
+    if (running) return end();
+    running = true; started = 0;
+    box.value = ''; box.disabled = false; box.readOnly = false; box.focus();
+    go.textContent = 'Finish';
     out.textContent = 'The clock starts when you type.';
   });
   box.addEventListener('input', () => {
+    if (!running) return;
     if (!started) {
       started = Date.now();
       timer = setInterval(() => {
-        const left = 60 - Math.floor((Date.now() - started) / 1000);
         if (!box.isConnected) { clearInterval(timer); return; }
+        const left = 60 - Math.floor((Date.now() - started) / 1000);
         left <= 0 ? end() : out.textContent = left + ' seconds left';
       }, 250);
     }
-    if (timer && box.value.length >= PASSAGE.length) end();
+    if (box.value.length >= PASSAGE.length) end();
   });
   return el('div', {}, el('p', { className: 'passage' }, PASSAGE), box, out, go);
 }
 
-function finish(step, data) {
+function finish(step, data, note) {
   save(step.id, data, true);
   const next = STEPS.find(s => !isDone(s));
   openId = next ? next.id : null;
   render();
+  $('notice').textContent = note || '';
+  $('notice').hidden = !note;
   $('announce').textContent = step.title + ' is done.' + (next ? ' Next: ' + next.title + '.' : ' Every step is complete.');
   const n = next && $('head-' + next.id);
   if (n) n.focus();

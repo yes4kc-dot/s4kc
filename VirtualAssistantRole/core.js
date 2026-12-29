@@ -18,7 +18,7 @@
         { id: 'admin', label: 'Tasks you have done at work', type: 'checks', options: ['Calendar management', 'Inbox management', 'Meeting scheduling', 'Meeting notes', 'Travel booking', 'Data entry', 'Expense tracking'] }
       ], needsOne: ['tools', 'admin'] },
     { id: 'typing', title: 'Take the typing test', time: '1 min a try', adds: 'Typing speed, once you reach 40 wpm at 92% accuracy',
-      help: 'Your best passing score is kept. Try as often as you like.', widget: 'typing' },
+      help: 'Press Start, then type the passage below. Press Finish when you are done, or let the 60 seconds run out. Your best passing score is kept.', widget: 'typing' },
     { id: 'linkedin', title: 'Update your LinkedIn headline', time: '10 min', adds: 'Nothing, but recruiters will check it',
       help: 'Suggested headline: Virtual Assistant | Operations, Reporting and Data Support',
       fields: [{ id: 'ok', label: 'Confirm', type: 'checks', options: ['My LinkedIn headline matches my resume'], required: true }] },
@@ -85,10 +85,22 @@
   const join = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   const typingPass = r => !!r && r.wpm >= 40 && r.accuracy >= 92;
 
+  // Counts mistakes by lining the text up with the passage, so one missed letter costs one mistake.
   function typingScore(target, typed, seconds) {
-    let ok = 0;
-    for (let i = 0; i < typed.length; i++) if (typed[i] === target[i]) ok++;
-    return { wpm: seconds > 0 ? Math.round(ok / 5 / (seconds / 60)) : 0, accuracy: typed.length ? Math.round(100 * ok / typed.length) : 0 };
+    typed = typed.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
+    if (!typed) return { wpm: 0, accuracy: 0 };
+    let row = Array.from({ length: target.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= typed.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= target.length; j++) {
+        cur[j] = Math.min(row[j] + 1, cur[j - 1] + 1, row[j - 1] + (typed[i - 1] === target[j - 1] ? 0 : 1));
+      }
+      row = cur;
+    }
+    const correct = Math.max(0, typed.length - Math.min(...row));
+    // Stopping early counts as at least 30 seconds, unless the passage is finished.
+    const secs = typed.length >= target.length * 0.97 ? Math.max(seconds, 1) : Math.max(seconds, 30);
+    return { wpm: Math.round(correct / 5 / (secs / 60)), accuracy: Math.floor(100 * correct / typed.length) };
   }
 
   // Returns a message if the step isn't ready, or '' if it can be marked done.
