@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'">
+<title>VA Career Steps</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>VA Career Steps</h1>
+    <p>Finish a step and it becomes a line on your resume. Easiest first.</p>
+    <progress id="bar" value="0" max="11" aria-labelledby="count"></progress>
+    <p class="meta"><span id="count"></span><span id="status" role="status"></span></p>
+  </div>
+</header>
+<main class="wrap">
+  <section aria-label="Steps"><ol id="steps"></ol></section>
+  <aside>
+    <section class="card" aria-labelledby="pv"><h2 id="pv">New on your resume</h2><div id="preview"></div></section>
+    <details class="card">
+      <summary>Google Sheet connection</summary>
+      <ol class="how">
+        <li>Create a blank sheet at <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>, then open <b>Extensions &gt; Apps Script</b>.</li>
+        <li>Replace the code there with this: <button type="button" id="copy" class="link">Copy the script</button></li>
+        <li>Save, choose <b>setup</b> and press <b>Run</b>. Allow access, then copy the private key from the log.</li>
+        <li><b>Deploy &gt; New deployment &gt; Web app</b>. Execute as <b>Me</b>, access <b>Anyone</b>. Copy the link.</li>
+      </ol>
+      <form id="connect">
+        <label class="field"><span>Web app link</span><input id="url" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
+        <label class="field"><span>Private key</span><input id="key" type="password" autocomplete="off"></label>
+        <p id="connect-msg" class="msg" role="status"></p>
+        <button class="primary">Connect</button>
+        <button type="button" id="disconnect" class="link" hidden>Disconnect</button>
+      </form>
+      <p class="note">The link and key stay in this browser. Don't connect on a shared computer.</p>
+    </details>
+    <p><button type="button" id="download" class="link">Download my progress</button></p>
+  </aside>
+  <p id="announce" class="sr" role="status"></p>
+</main>
+<noscript><p class="wrap">This page needs JavaScript.</p></noscript>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
